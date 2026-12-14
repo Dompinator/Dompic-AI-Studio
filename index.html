@@ -250,7 +250,7 @@
       <div class="settings-grid">
         <div><label class="field-label" for="image-style">Visual style</label><select class="studio-select" id="image-style"><option value="photorealistic photograph">Photorealistic</option><option value="digital illustration">Illustration</option><option value="cinematic 3D render">3D render</option><option value="fantasy concept art">Fantasy concept art</option><option value="anime illustration">Anime</option><option value="watercolor painting">Watercolor</option></select></div>
         <div><label class="field-label" for="image-ratio">Aspect ratio</label><select class="studio-select" id="image-ratio"><option value="square">Square · 1:1</option><option value="landscape">Landscape · 16:9</option><option value="portrait">Portrait · 9:16</option></select></div>
-        <div><label class="field-label" for="image-steps">Quality / steps</label><select class="studio-select" id="image-steps"><option value="6">Fast · 6 steps</option><option value="10" selected>Balanced · 10 steps</option><option value="16">More detail · 16 steps</option><option value="22">Slow · 22 steps</option></select></div>
+        <div><label class="field-label" for="image-steps">Quality / steps</label><select class="studio-select" id="image-steps"><option value="4" selected>Fast · 4 steps</option><option value="6">Balanced · 6 steps</option><option value="10">More detail · 10 steps</option><option value="16">Maximum · 16 steps</option></select></div>
         <div><label class="field-label" for="image-seed">Seed <span class="optional">Optional</span></label><input class="studio-input" id="image-seed" type="number" min="0" max="4294967295" placeholder="Random each time"></div>
       </div>
       <div class="engine-box">
@@ -499,6 +499,7 @@
     try{
       const mod=await import('./js/device-check.js');deviceReport=await mod.checkDevice(DOMPIC_MODEL_BASE);
       const backend=deviceReport.auto,gpu=deviceReport.checks.find(c=>c.label==='GPU'),ram=deviceReport.checks.find(c=>c.label==='RAM'),storage=deviceReport.checks.find(c=>c.label==='Storage');
+      document.getElementById('image-steps').value=backend==='wasm'?'4':'6';
       const lines=['Detected processor: '+(deviceReport.backends[backend]?.reason||backend),gpu?'GPU: '+gpu.value:'',ram?'Memory: '+ram.value:'',storage?'Browser storage: '+storage.value:''].filter(Boolean);
       document.getElementById('device-report').textContent=lines.join(' · ')+'. The first model load downloads about 1.6 GB; later visits use the browser cache when retained.';
       setEngineStatus(backend==='wasm'?'CPU fallback available':'GPU acceleration available',backend==='wasm'?'':'ready');
@@ -519,7 +520,7 @@
     }catch(e){imageEngine=null;setEngineStatus('Model could not be loaded','error');setGenerationStatus(e.message||'Could not load the AI model.',true);return false;}
     finally{loadBtn.disabled=false;genBtn.disabled=genWasDisabled;}
   }
-  function getImageDimensions(){const ratio=document.getElementById('image-ratio').value;if(ratio==='landscape')return{width:512,height:288,exportWidth:1280,exportHeight:720};if(ratio==='portrait')return{width:288,height:512,exportWidth:720,exportHeight:1280};return{width:512,height:512,exportWidth:720,exportHeight:720};}
+  function getImageDimensions(){const ratio=document.getElementById('image-ratio').value;const side=imageBackend==='wasm'?320:512;if(ratio==='landscape')return{width:side,height:Math.round(side*9/16/8)*8,exportWidth:1280,exportHeight:720};if(ratio==='portrait')return{width:Math.round(side*9/16/8)*8,height:side,exportWidth:720,exportHeight:1280};return{width:side,height:side,exportWidth:720,exportHeight:720};}
   function upscaleImageBlob(blob,width,height){return new Promise((resolve,reject)=>{const url=URL.createObjectURL(blob),img=new Image();img.onload=()=>{const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,width,height);canvas.toBlob(out=>{URL.revokeObjectURL(url);out?resolve(out):reject(new Error('Could not export image.'));},'image/png');};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Could not read generated image.'));};img.src=url;});}
   async function generateImage(){
     if(!document.body.classList.contains('authenticated'))return showToast('Sign in before generating images.');
