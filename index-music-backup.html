@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#11110e">
+  <title>Dompic STUDIO</title>
+  <style>
+    :root {
+      --bg: #0d0d18;
+      --panel: #151526;
+      --panel-2: #1d1d32;
+      --panel-3: #272743;
+      --line: rgba(190,170,255,.12);
+      --text: #f4f1ff;
+      --muted: #a4a1bd;
+      --yellow: #a78bfa;
+      --yellow-2: #d7c6ff;
+      --ink: #171226;
+      --radius: 18px;
+      --shadow: 0 18px 55px rgba(0,0,0,.28);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      background: radial-gradient(ellipse at 75% -15%, rgba(139,92,246,.13), transparent 38%), var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app { min-height: 100vh; }
+    .topbar {
+      height: 76px; position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 42px; border-bottom: 1px solid var(--line);
+      background: rgba(17,17,14,.88); backdrop-filter: blur(18px);
+    }
+    .brand { display:flex; align-items:center; gap:11px; color:var(--text); font-weight:850; letter-spacing:-.7px; font-size:20px; }
+    .brand-mark { width:32px; height:32px; display:grid; place-items:center; border-radius:10px; color:var(--ink); background:linear-gradient(135deg,#a78bfa,#e879f9 60%,#7dd3fc); box-shadow:0 5px 22px rgba(139,92,246,.22); }
+    .brand-mark svg { width:19px; height:19px; }
+    .top-right { display:flex; align-items:center; gap:13px; }
+    .model-pill { border:1px solid var(--line); background:var(--panel); color:var(--muted); padding:9px 13px; border-radius:999px; font-size:12px; }
+    .model-pill b { color:var(--yellow); font-weight:750; }
+    .avatar { width:36px; height:36px; display:grid; place-items:center; border-radius:50%; background:#343126; color:var(--yellow-2); border:1px solid rgba(167,139,250,.28); font-size:12px; font-weight:800; }
+    .layout { display:grid; grid-template-columns:228px minmax(0,1fr); min-height:calc(100vh - 76px); }
+    aside { padding:28px 16px; border-right:1px solid var(--line); display:flex; flex-direction:column; gap:26px; }
+    .nav-label { color:#6f6d63; text-transform:uppercase; font-size:10px; letter-spacing:1.5px; font-weight:800; padding:0 13px 9px; }
+    .nav { display:grid; gap:5px; }
+    .nav-btn { border:0; width:100%; display:flex; align-items:center; gap:13px; padding:12px 13px; border-radius:12px; color:#aaa89d; background:transparent; text-align:left; font-size:13px; font-weight:650; transition:.2s; }
+    .nav-btn svg { width:17px; height:17px; opacity:.8; }
+    .nav-btn:hover { background:rgba(255,255,255,.045); color:var(--text); }
+    .nav-btn.active { color:var(--yellow-2); background:rgba(167,139,250,.13); box-shadow:inset 2px 0 var(--yellow); }
+    .side-bottom { margin-top:auto; padding:15px; border:1px solid var(--line); border-radius:15px; background:linear-gradient(145deg,rgba(139,92,246,.13),rgba(255,255,255,.015)); }
+    .side-bottom strong { display:block; font-size:12px; margin-bottom:5px; }
+    .side-bottom p { margin:0; color:var(--muted); font-size:11px; line-height:1.5; }
+    main { width:100%; max-width:1500px; padding:38px clamp(22px,4vw,58px) 70px; margin:0 auto; }
+    .page { display:none; animation:appear .28s ease; }
+    .page.active { display:block; }
+    @keyframes appear { from {opacity:0; transform:translateY(5px)} to {opacity:1; transform:none} }
+    .eyebrow { color:var(--yellow); font-size:10px; text-transform:uppercase; letter-spacing:1.8px; font-weight:850; margin-bottom:11px; }
+    h1 { margin:0; font-size:clamp(30px,4vw,43px); letter-spacing:-1.7px; line-height:1.08; }
+    h2 { font-size:19px; letter-spacing:-.5px; margin:0; }
+    .sub { color:var(--muted); font-size:13px; line-height:1.65; margin:10px 0 0; }
+    .section-head { display:flex; align-items:end; justify-content:space-between; gap:15px; margin:34px 0 15px; }
+    .section-head p { color:var(--muted); font-size:11px; margin:6px 0 0; }
+    .text-btn { border:0; color:var(--yellow); background:transparent; font-size:12px; font-weight:750; padding:8px 0; }
+    .song-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:15px; }
+    .song-card { min-width:0; cursor:pointer; }
+    .cover { aspect-ratio:1/1; position:relative; overflow:hidden; border-radius:15px; display:grid; place-items:center; box-shadow:var(--shadow); transition:transform .22s,border-radius .22s; }
+    .song-card:hover .cover { transform:translateY(-4px); border-radius:19px; }
+    .cover:before,.genre-art:before { content:""; position:absolute; inset:0; background:radial-gradient(circle at 25% 20%,rgba(255,255,255,.22),transparent 30%),linear-gradient(145deg,transparent 30%,rgba(0,0,0,.35)); }
+    .cover svg { position:relative; z-index:1; width:32%; height:32%; color:rgba(255,255,255,.82); filter:drop-shadow(0 5px 10px rgba(0,0,0,.25)); }
+    .cover-tag { position:absolute; z-index:2; left:12px; bottom:11px; color:rgba(255,255,255,.85); font-size:9px; font-weight:850; letter-spacing:1.6px; text-transform:uppercase; }
+    .song-info { padding:10px 2px 0; display:flex; align-items:start; justify-content:space-between; gap:8px; }
+    .song-info strong { display:block; font-size:12px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+    .song-info span { display:block; margin-top:4px; color:var(--muted); font-size:10px; }
+    .play-mini { flex:none; width:29px; height:29px; border:1px solid var(--line); border-radius:50%; display:grid; place-items:center; color:var(--yellow); background:var(--panel); }
+    .play-mini svg { width:12px; height:12px; }
+    .hero { border:1px solid rgba(139,92,246,.22); background:linear-gradient(115deg,rgba(139,92,246,.13),rgba(241,200,75,.035) 48%,rgba(255,255,255,.018)); border-radius:22px; padding:34px; display:flex; align-items:center; justify-content:space-between; gap:25px; overflow:hidden; position:relative; }
+    .hero:after { content:""; position:absolute; width:280px; height:280px; border-radius:50%; right:8%; top:-150px; border:1px solid rgba(139,92,246,.13); box-shadow:0 0 0 35px rgba(139,92,246,.035),0 0 0 70px rgba(139,92,246,.025); }
+    .hero-copy { position:relative; z-index:1; max-width:540px; }
+    .hero h1 { max-width:500px; }
+    .hero p { color:#b5b1a3; font-size:13px; line-height:1.7; max-width:430px; margin:13px 0 20px; }
+    .primary { border:0; border-radius:11px; padding:12px 17px; background:linear-gradient(110deg,#a78bfa,#e879f9 55%,#7dd3fc); color:#171226; font-size:12px; font-weight:850; box-shadow:0 7px 22px rgba(167,139,250,.18); transition:.2s; }
+    .primary:hover { background:var(--yellow-2); transform:translateY(-1px); }
+    .secondary { border:1px solid var(--line); background:var(--panel); color:var(--text); border-radius:11px; padding:11px 15px; font-size:12px; font-weight:700; }
+    .hero-visual { position:relative; z-index:1; width:180px; height:150px; display:grid; place-items:center; flex:none; }
+    .orb { width:132px; height:132px; border-radius:50%; background:radial-gradient(circle at 35% 28%,#fff0b0,#a78bfa 35%,#9b7018 78%); box-shadow:0 0 60px rgba(167,139,250,.2),inset -17px -20px 30px rgba(65,42,0,.3); display:grid; place-items:center; color:#30260c; }
+    .orb svg { width:49px; height:49px; }
+    .genre-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; margin-top:26px; }
+    .genre-card { border:1px solid var(--line); background:var(--panel); border-radius:17px; overflow:hidden; cursor:pointer; transition:.2s; text-align:left; color:var(--text); padding:0; }
+    .genre-card:hover,.genre-card.selected { border-color:rgba(167,139,250,.6); transform:translateY(-3px); box-shadow:0 12px 32px rgba(0,0,0,.22); }
+    .genre-card.selected { box-shadow:0 0 0 1px rgba(167,139,250,.28),0 12px 32px rgba(0,0,0,.22); }
+    .genre-art { height:130px; display:grid; place-items:center; position:relative; overflow:hidden; }
+    .genre-art svg { width:40px; height:40px; color:rgba(255,255,255,.85); position:relative; z-index:1; }
+    .genre-body { padding:14px; }
+    .genre-body strong { font-size:13px; display:block; }
+    .genre-body span { color:var(--muted); font-size:10px; display:block; margin-top:5px; }
+    .studio-layout { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(240px,.75fr); gap:18px; margin-top:28px; }
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:21px; }
+    .panel h3 { margin:0; font-size:14px; }
+    .panel-note { color:var(--muted); font-size:11px; line-height:1.6; margin:7px 0 0; }
+    .selected-genre { margin-top:17px; padding:14px; border-radius:13px; background:var(--panel-2); display:flex; align-items:center; gap:12px; }
+    .selected-icon { width:42px; height:42px; border-radius:11px; background:rgba(167,139,250,.14); display:grid; place-items:center; color:var(--yellow); }
+    .selected-icon svg { width:20px; height:20px; }
+    .selected-genre strong { font-size:12px; display:block; }
+    .selected-genre span { color:var(--muted); font-size:10px; display:block; margin-top:3px; }
+    .model-options { display:grid; gap:9px; margin-top:16px; }
+    .model-option { display:flex; align-items:center; justify-content:space-between; gap:10px; border:1px solid var(--line); background:var(--panel-2); border-radius:12px; padding:12px; text-align:left; color:var(--text); }
+    .model-option.active { border-color:rgba(167,139,250,.65); background:rgba(167,139,250,.09); }
+    .model-option strong { font-size:12px; display:block; }
+    .model-option small { display:block; color:var(--muted); font-size:10px; margin-top:4px; }
+    .model-label { font-size:9px; font-weight:850; letter-spacing:.7px; color:var(--yellow); }
+    .instrumental { display:flex; justify-content:space-between; align-items:center; margin-top:17px; padding-top:15px; border-top:1px solid var(--line); font-size:11px; color:#c6c2b5; }
+    .toggle { width:38px; height:22px; border:0; border-radius:30px; background:#454338; padding:3px; }
+    .toggle:after { content:""; display:block; width:16px; height:16px; background:#e9e5d7; border-radius:50%; transition:.2s; }
+    .toggle.on { background:var(--yellow); }
+    .toggle.on:after { transform:translateX(16px); background:#30260c; }
+    .generate-wrap { margin-top:16px; }
+    .generate-wrap button { width:100%; }
+
+    .compact-genres { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:17px; }
+    .compact-genres .genre-card { border-radius:12px; }
+    .compact-genres .genre-body { padding:13px 14px; }
+    .compact-genres .genre-body strong { font-size:12px; }
+    .compact-genres .genre-body span:not(.genre-symbol) { font-size:10px; line-height:1.45; }
+    .genre-symbol { display:block; font-size:21px!important; color:#d7c6ff!important; margin:0 0 9px!important; }
+    .compact-studio { grid-template-columns:minmax(0,1fr) minmax(230px,.8fr); gap:13px; margin-top:13px; }
+    .compact-studio .panel { padding:17px; }
+    .compact-studio .selected-genre { margin-top:12px; padding:11px; }
+    .compact-studio .instrumental { margin-top:12px; padding-top:12px; }
+    .lyrics-wrap { margin-top:16px; }
+    .lyrics-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+    .lyrics-heading strong { font-size:12px; }
+    .lyrics-heading span { color:var(--muted); font-size:10px; }
+    .lyrics-input { display:block; width:100%; min-height:220px; resize:vertical; border:1px solid var(--line); border-radius:12px; padding:13px; color:var(--text); background:var(--panel-2); outline:none; font-size:12px; line-height:1.7; }
+    .lyrics-input:focus { border-color:rgba(167,139,250,.65); box-shadow:0 0 0 3px rgba(167,139,250,.08); }
+    .lyrics-input::placeholder { color:#77738f; }
+    .lyrics-input:disabled { opacity:.45; cursor:not-allowed; }
+    .lyrics-help { color:var(--muted); font-size:10px; line-height:1.6; margin:8px 1px 0; }
+    .lyrics-language { display:inline-block; margin-top:9px; color:#c8b7ff; background:rgba(167,139,250,.09); border:1px solid rgba(167,139,250,.16); border-radius:8px; padding:6px 8px; font-size:10px; }
+    .generation-panel { display:flex; flex-direction:column; justify-content:space-between; }
+    .generation-panel .generate-wrap { margin-top:14px; }
+    .hero { background:linear-gradient(115deg,rgba(139,92,246,.17),rgba(232,121,249,.07) 52%,rgba(125,211,252,.055)); }
+    .hero:after { border-color:rgba(232,121,249,.16); box-shadow:0 0 0 35px rgba(232,121,249,.025),0 0 0 70px rgba(125,211,252,.02); }
+    .search-row { display:flex; gap:10px; margin:25px 0 20px; }
+    .search { flex:1; border:1px solid var(--line); border-radius:12px; padding:12px 14px; background:var(--panel); color:var(--text); outline:none; font-size:12px; }
+    .search:focus { border-color:rgba(167,139,250,.6); }
+    .filter { border:1px solid var(--line); background:var(--panel); color:var(--muted); border-radius:12px; padding:0 14px; font-size:11px; }
+    .profile-card { display:flex; align-items:center; gap:17px; padding:22px; border:1px solid var(--line); border-radius:18px; background:var(--panel); margin-top:25px; }
+    .profile-avatar { width:64px; height:64px; display:grid; place-items:center; border-radius:20px; background:rgba(167,139,250,.14); color:var(--yellow); font-size:21px; font-weight:850; }
+    .profile-card h2 { margin-bottom:5px; }
+    .profile-card p { color:var(--muted); font-size:11px; margin:0; }
+    .account-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:17px; }
+    .account-tile { background:var(--panel); border:1px solid var(--line); border-radius:15px; padding:18px; }
+    .account-tile span { color:var(--muted); font-size:10px; display:block; }
+    .account-tile strong { font-size:19px; display:block; margin-top:8px; }
+    .toast { position:fixed; z-index:50; bottom:24px; left:50%; transform:translate(-50%,20px); opacity:0; pointer-events:none; padding:12px 17px; border:1px solid rgba(167,139,250,.28); border-radius:12px; background:#242219; color:var(--text); box-shadow:var(--shadow); font-size:12px; transition:.25s; }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+    .empty { grid-column:1 / -1; border:1px dashed rgba(255,255,255,.13); border-radius:16px; padding:35px; text-align:center; color:var(--muted); font-size:12px; }
+    .empty svg { width:28px; height:28px; color:var(--yellow); margin-bottom:10px; }
+    .footer { margin-top:55px; border-top:1px solid var(--line); padding-top:18px; color:#656359; font-size:10px; display:flex; justify-content:space-between; }
+    @media (max-width:900px) {
+      .layout { grid-template-columns:76px minmax(0,1fr); }
+      aside { padding:23px 10px; }
+      .nav-label,.nav-btn span,.side-bottom { display:none; }
+      .nav-btn { justify-content:center; padding:13px 8px; }
+      .nav-btn svg { width:19px; height:19px; }
+      .song-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:11px; }
+      .genre-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .studio-layout { grid-template-columns:1fr; }
+      .compact-genres { grid-template-columns:repeat(3,minmax(0,1fr)); }
+      .topbar { padding:0 23px; }
+    }
+    @media (max-width:600px) {
+      .topbar { height:65px; padding:0 16px; }
+      .brand { font-size:17px; }
+      .model-pill { display:none; }
+      .layout { display:block; min-height:calc(100vh - 65px); padding-bottom:72px; }
+      aside { position:fixed; z-index:30; bottom:0; left:0; right:0; height:66px; padding:7px 9px; border-right:0; border-top:1px solid var(--line); background:rgba(17,17,14,.94); backdrop-filter:blur(18px); }
+      .nav { display:flex; justify-content:space-around; gap:3px; }
+      .nav-btn { flex:1; flex-direction:column; gap:4px; padding:7px 3px; font-size:9px; }
+      .nav-btn span { display:block; }
+      .nav-btn svg { width:17px; height:17px; }
+      main { padding:25px 17px 35px; }
+      .hero { padding:25px 21px; }
+      .hero-visual { width:90px; height:100px; }
+      .orb { width:85px; height:85px; }
+      .orb svg { width:34px; height:34px; }
+      .hero p { font-size:11px; }
+      .song-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+      .genre-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+      .genre-art { height:100px; }
+      .section-head { margin-top:28px; }
+      .account-grid { grid-template-columns:1fr 1fr; }
+      .footer { margin-top:35px; }
+    }
+
+    body.auth-required .app { display:none; }
+    body.authenticated .app { display:block; }
+    .auth-screen { display:none; min-height:100vh; padding:28px 18px; align-items:center; justify-content:center; background:radial-gradient(ellipse at 50% 0%,rgba(139,92,246,.18),transparent 48%),#0d0d18; }
+    body.auth-required .auth-screen { display:flex; }
+    .auth-card { width:min(100%,440px); padding:34px; border:1px solid var(--line); border-radius:22px; background:rgba(21,21,38,.96); box-shadow:var(--shadow); }
+    .auth-brand { display:flex; align-items:center; gap:11px; font-size:19px; font-weight:850; letter-spacing:-.6px; margin-bottom:34px; }
+    .auth-brand>span>span { color:#c4a7ff; }
+    .auth-eyebrow { color:#c4a7ff; font-size:10px; text-transform:uppercase; letter-spacing:1.7px; font-weight:850; margin-bottom:10px; }
+    .auth-card h1 { font-size:32px; letter-spacing:-1.2px; }
+    .auth-intro { color:var(--muted); font-size:12px; line-height:1.6; margin:9px 0 22px; }
+    .auth-tabs { display:grid; grid-template-columns:1fr 1fr; gap:5px; padding:4px; background:var(--panel-2); border-radius:12px; margin-bottom:22px; }
+    .auth-tab { border:0; border-radius:9px; padding:10px; background:transparent; color:var(--muted); font-size:12px; font-weight:750; }
+    .auth-tab.active { background:var(--panel-3); color:var(--text); box-shadow:0 2px 8px rgba(0,0,0,.18); }
+    .auth-label { display:block; color:#d5d0e7; font-size:11px; font-weight:700; margin:14px 0 7px; }
+    .auth-input { width:100%; padding:12px 13px; border-radius:10px; border:1px solid var(--line); background:var(--panel-2); color:var(--text); outline:none; font-size:12px; }
+    .auth-input:focus { border-color:rgba(167,139,250,.7); box-shadow:0 0 0 3px rgba(167,139,250,.12); }
+    .auth-forgot { display:block; margin:10px 0 17px auto; border:0; background:transparent; color:#c4a7ff; font-size:11px; font-weight:700; padding:3px 0; }
+    .auth-submit { width:100%; padding:13px; }
+    .auth-message { min-height:18px; margin-top:15px; color:#c4a7ff; font-size:11px; line-height:1.55; }
+    .auth-message.error { color:#ff9baf; }
+    .auth-legal { color:#77738e; font-size:10px; line-height:1.5; margin:13px 0 0; text-align:center; }
+    @media(max-width:520px) { .auth-card { padding:25px 21px; } }
+  </style>
+</head>
+<body class="auth-required">
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 15V9m5 10V5m5 14V8m5 8v-8"/></svg></div>
+      <span>Dompic <span style="color:var(--yellow)">STUDIO</span></span>
+    </div>
+    <div class="top-right">
+      
+      <button class="avatar" aria-label="Öppna profil" onclick="navigate('profile')">DP</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <div>
+        <div class="nav-label">Workspace</div>
+        <nav class="nav" aria-label="Huvudnavigation">
+          <button class="nav-btn active" data-page="home" onclick="navigate('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+          <button class="nav-btn" data-page="studio" onclick="navigate('studio')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="#191914"/><circle cx="15" cy="12" r="2" fill="#191914"/><circle cx="10" cy="17" r="2" fill="#191914"/></svg><span>Studio</span></button>
+          <button class="nav-btn" data-page="discover" onclick="navigate('discover')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m16.5 16.5 4 4M14.5 7.5l-2 5-5 2 2-5z"/></svg><span>Discover</span></button>
+          <button class="nav-btn" data-page="music" onclick="navigate('music')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H20v15H5.5A1.5 1.5 0 0 1 4 17.5z"/><path d="M4 7h16M8 11h8M8 14h5"/></svg><span>My Music</span></button>
+        </nav>
+      </div>
+      <div>
+        <div class="nav-label">Personal</div>
+        <nav class="nav">
+          <button class="nav-btn" data-page="profile" onclick="navigate('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile / Account</span></button>
+        </nav>
+      </div>
+      <div class="side-bottom"><strong>Your sound, your studio.</strong><p>Dompic STUDIO is being built. Your music journey starts here.</p></div>
+    </aside>
+
+    <main>
+      <section class="page active" id="page-home">
+        <div class="hero">
+          <div class="hero-copy">
+            <div class="eyebrow">Your music starts here</div>
+            <h1>Make something<br><span style="color:var(--yellow)">worth replaying.</span></h1>
+            <p>Discover your sound, explore new music and create tracks with the Dompic AI.</p>
+            <button class="primary" onclick="navigate('studio')">Open Studio <span aria-hidden="true">→</span></button>
+          </div>
+          <div class="hero-visual"><div class="orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 14V10m4 8V6m4 12V4m4 14V8m4 8v-8"/></svg></div></div>
+        </div>
+
+        <div class="section-head">
+          <div><h2>Latest Songs</h2><p>Your four most recently created tracks</p></div>
+          <button class="text-btn" onclick="navigate('music')">View all →</button>
+        </div>
+        <div class="song-grid" id="latest-personal"></div>
+
+        <div class="section-head">
+          <div><h2>Latest Public</h2><p>The four latest tracks published publicly</p></div>
+          <button class="text-btn" onclick="navigate('discover')">Discover all →</button>
+        </div>
+        <div class="song-grid" id="latest-public"></div>
+        <div class="footer"><span>© 2026 Dompic STUDIO</span><span>Made for music makers.</span></div>
+      </section>
+
+      <section class="page" id="page-studio">
+        <div class="eyebrow">Dompic AI</div>
+        <h1>Choose your <span style="color:var(--yellow)">sound.</span></h1>
+        <p class="sub">Pick a trained genre to get started. Custom lyrics and advanced controls may arrive in a future ULTRA release.</p>
+        <div class="panel genre-selector">
+          <div class="selector-heading"><div><h3>Select Genre</h3><p class="panel-note">Choose the main style for your track.</p></div></div>
+          <div class="genre-grid compact-genres" id="genre-grid">
+            <button class="genre-card selected" data-genre="Electronic" onclick="selectGenre(this)"><div class="genre-body"><span class="genre-symbol">◈</span><strong>Electronic</strong><span>EDM, Epadunk, Russe, Eurodance, Hyperpop and more</span></div></button>
+            <button class="genre-card" data-genre="Pop" onclick="selectGenre(this)"><div class="genre-body"><span class="genre-symbol">♫</span><strong>Pop</strong><span>Melodic, vocal-focused pop music</span></div></button>
+            <button class="genre-card" data-genre="Rock" onclick="selectGenre(this)"><div class="genre-body"><span class="genre-symbol">✦</span><strong>Rock</strong><span>Rock-inspired sounds and arrangements</span></div></button>
+          </div>
+        </div>
+        <div class="studio-layout compact-studio">
+          <div class="panel">
+            <h3>Selected genre</h3>
+            <div class="selected-genre"><div class="selected-icon">◈</div><div><strong id="selected-genre-name">Electronic</strong><span>Genre selection preview</span></div></div>
+            <div class="instrumental"><span>Instrumental only</span><button class="toggle" id="instrumental-toggle" aria-label="Toggle instrumental" aria-pressed="false" onclick="setInstrumental(this)"></button></div>
+            <div class="lyrics-wrap">
+              <div class="lyrics-heading"><strong>Lyrics</strong><span>Optional · No text limit</span></div>
+              <textarea class="lyrics-input" id="lyrics-input" placeholder="[Verse 1]
+Write your lyrics here...
+
+[Pre-Chorus]
+Build up the feeling...
+
+[Chorus]
+Your main hook goes here!
+
+[Drop]
+
+[Verse 2]
+
+[Bridge]
+
+[Outro]"></textarea>
+              <p class="lyrics-help">Use section tags such as [Verse], [Pre-Chorus], [Chorus], [Build], [Drop], [Bridge] and [Outro] to structure your song. Write in English or Swedish.</p>
+              <span class="lyrics-language">Primary training language: English · Swedish supported</span>
+            </div>
+          </div>
+          <div class="panel generation-panel">
+            <h3>Ready when you are</h3>
+            <p class="panel-note">Generate with ACE-Step running locally on your PC. CPU-only mode is used for this prototype.</p>
+            <div class="generate-wrap"><button class="primary" id="generate-button" onclick="generateMusic()">Generate music&nbsp; →</button></div>
+            <div id="generation-status" class="panel-note" role="status" aria-live="polite" style="margin-top:13px">Start ACE-Step and the local bridge on your PC before generating.</div>
+            <div id="generated-audio-wrap" style="display:none;margin-top:14px">
+              <audio id="generated-audio" controls style="width:100%"></audio>
+              <a id="generated-download" class="text-btn" style="display:inline-block;margin-top:8px" download="dompic-generated-song.wav">Download generated song</a>
+            </div>
+          </div>
+        </div>
+        <div class="footer"><span>© 2026 Dompic STUDIO</span><span>Studio preview</span></div>
+      </section>
+
+      <section class="page" id="page-discover">
+        <div class="eyebrow">Explore the sound</div>
+        <h1>Discover <span style="color:var(--yellow)">music.</span></h1>
+        <p class="sub">Explore public tracks published on Dompic STUDIO.</p>
+        <div class="search-row"><input class="search" id="discover-search" placeholder="Search songs or artists..." oninput="filterDiscover()"><button class="filter" onclick="showToast('Genre filters will be added with the music database.')">All genres⌄</button></div>
+        <div class="song-grid" id="discover-grid"></div>
+        <div class="footer"><span>© 2026 Dompic STUDIO</span><span>Discover</span></div>
+      </section>
+
+      <section class="page" id="page-music">
+        <div class="eyebrow">Your collection</div>
+        <h1>My <span style="color:var(--yellow)">Music.</span></h1>
+        <p class="sub">Your music library. Real tracks will appear here once music creation is connected.</p>
+        <div class="section-head"><div><h2>Your tracks</h2><p>Personal music library preview</p></div><button class="text-btn" onclick="navigate('studio')">Create music →</button></div>
+        <div class="song-grid" id="music-grid"></div>
+        <div class="footer"><span>© 2026 Dompic STUDIO</span><span>My Music</span></div>
+      </section>
+
+      <section class="page" id="page-profile">
+        <div class="eyebrow">Your Dompic account</div>
+        <h1>Profile & <span style="color:var(--yellow)">Account.</span></h1>
+        <p class="sub">Your profile, account settings and music identity.</p>
+        <div class="profile-card"><div class="profile-avatar" id="profile-avatar">DP</div><div><h2 id="profile-email">Loading account…</h2><p id="profile-description">Your signed-in Dompic STUDIO account.</p></div></div>
+        <div class="account-grid">
+          <div class="account-tile"><span>Account status</span><strong>Guest</strong></div>
+          <div class="account-tile"><span>AI access</span><strong>Dompic AI</strong></div>
+          <div class="account-tile"><span>Created songs</span><strong>—</strong></div>
+          <div class="account-tile"><span>Public releases</span><strong>—</strong></div>
+        </div>
+        <div class="panel" style="margin-top:17px"><h3>Account settings</h3><p class="panel-note">Your account is secured by Supabase Authentication.</p><div style="margin-top:15px"><button class="secondary" onclick="signOutUser()">Sign out</button></div></div>
+        <div class="footer"><span>© 2026 Dompic STUDIO</span><span>Profile</span></div>
+      </section>
+    </main>
+  </div>
+</div>
+<div class="auth-screen" id="auth-screen" aria-live="polite">
+  <div class="auth-card">
+    <div class="auth-brand"><div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 15V9m5 10V5m5 14V8m5 8v-8"/></svg></div><span>Dompic <span>STUDIO</span></span></div>
+    <div class="auth-eyebrow">Your music starts here</div>
+    <h1 id="auth-title">Welcome back.</h1>
+    <p class="auth-intro" id="auth-intro">Sign in to continue to Dompic STUDIO.</p>
+    <div class="auth-tabs" id="auth-tabs"><button class="auth-tab active" id="show-login" type="button" onclick="setAuthMode('login')">Sign in</button><button class="auth-tab" id="show-signup" type="button" onclick="setAuthMode('signup')">Create account</button></div>
+    <form id="auth-form" onsubmit="submitAuth(event)">
+      <div id="auth-email-field"><label class="auth-label" for="auth-email">Email address</label>
+      <input class="auth-input" id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" required></div>
+      <label class="auth-label" for="auth-password">Password</label>
+      <input class="auth-input" id="auth-password" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="6" required>
+      <button class="auth-forgot" id="forgot-button" type="button" onclick="sendPasswordReset()">Forgot password?</button>
+      <button class="primary auth-submit" id="auth-submit" type="submit">Sign in</button>
+    </form>
+    <div class="auth-message" id="auth-message" role="status"></div>
+    <p class="auth-legal">By continuing, you agree to use Dompic STUDIO responsibly.</p>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+<script>
+  // Public browser configuration. Access to data must still be protected with RLS.
+  const DOMPIC_SUPABASE_URL = 'https://nbfyyvnaedkvjohbnyij.supabase.co';
+  const DOMPIC_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QFUuYoCPmgrPkM0_sqByHw_8w0jypJd';
+  window.dompicSupabase = window.supabase?.createClient(
+    DOMPIC_SUPABASE_URL,
+    DOMPIC_SUPABASE_PUBLISHABLE_KEY,
+    {
+      auth: {
+        autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: true
+      }
+    }
+  ) || null;
+
+
+  let authMode = 'login';
+  let currentAuthUser = null;
+  function setAuthMessage(message, isError=false) {
+    const el = document.getElementById('auth-message');
+    el.textContent = message;
+    el.classList.toggle('error', isError);
+  }
+  function setAuthMode(mode) {
+    authMode = mode;
+    const signup = mode === 'signup';
+    const recovery = mode === 'recovery';
+    document.getElementById('auth-title').textContent = signup ? 'Create your account.' : recovery ? 'Set a new password.' : 'Welcome back.';
+    document.getElementById('auth-intro').textContent = signup ? 'Create an account to start using Dompic STUDIO.' : recovery ? 'Choose a new password for your account.' : 'Sign in to continue to Dompic STUDIO.';
+    document.getElementById('auth-submit').textContent = signup ? 'Create account' : recovery ? 'Update password' : 'Sign in';
+    document.getElementById('auth-password').autocomplete = signup || recovery ? 'new-password' : 'current-password';
+    document.getElementById('auth-password').placeholder = recovery ? 'Enter your new password' : signup ? 'Create a password' : 'Enter your password';
+    document.getElementById('auth-email-field').style.display = recovery ? 'none' : 'block';
+    document.getElementById('auth-email').required = !recovery;
+    document.getElementById('forgot-button').style.display = signup || recovery ? 'none' : 'block';
+    document.getElementById('auth-tabs').style.display = recovery ? 'none' : 'grid';
+    document.getElementById('show-login').classList.toggle('active', !signup && !recovery);
+    document.getElementById('show-signup').classList.toggle('active', signup);
+    setAuthMessage('');
+  }
+  async function submitAuth(event) {
+    event.preventDefault();
+    const client = window.dompicSupabase;
+    if (!client) return setAuthMessage('Could not connect to Supabase. Check your internet connection and project settings.', true);
+    const email = document.getElementById('auth-email').value.trim();
+    const password = document.getElementById('auth-password').value;
+    const button = document.getElementById('auth-submit');
+    button.disabled = true;
+    button.textContent = authMode === 'signup' ? 'Creating account…' : authMode === 'recovery' ? 'Updating password…' : 'Signing in…';
+    setAuthMessage('');
+    try {
+      if (authMode === 'recovery') {
+        const { data, error } = await client.auth.updateUser({ password });
+        if (error) throw error;
+        await showAuthenticatedApp(data.user);
+        setAuthMessage('Your password has been updated.');
+      } else if (authMode === 'signup') {
+        const { data, error } = await client.auth.signUp({
+          email, password,
+          options: { emailRedirectTo: window.location.origin + window.location.pathname }
+        });
+        if (error) throw error;
+        if (data.session) {
+          setAuthMessage('Account created. You are now signed in.');
+          await showAuthenticatedApp(data.user);
+        } else {
+          document.getElementById('auth-password').value = '';
+          setAuthMode('login');
+          setAuthMessage('Account created! Check your email and click the verification link before signing in.');
+        }
+      } else {
+        const { data, error } = await client.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        await showAuthenticatedApp(data.user);
+      }
+    } catch (error) {
+      setAuthMessage(error.message || 'Authentication failed. Please try again.', true);
+    } finally {
+      button.disabled = false;
+      button.textContent = authMode === 'signup' ? 'Create account' : authMode === 'recovery' ? 'Update password' : 'Sign in';
+    }
+  }
+  async function sendPasswordReset() {
+    const client = window.dompicSupabase;
+    const email = document.getElementById('auth-email').value.trim();
+    if (!email) return setAuthMessage('Enter your email address first, then choose Forgot password.', true);
+    if (!client) return setAuthMessage('Supabase connection is unavailable.', true);
+    setAuthMessage('Sending password reset email…');
+    const { error } = await client.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + window.location.pathname
+    });
+    if (error) setAuthMessage(error.message, true);
+    else setAuthMessage('If an account exists for this address, a password reset email has been sent.');
+  }
+  async function showAuthenticatedApp(user) {
+    currentAuthUser = user;
+    document.body.classList.remove('auth-required');
+    document.body.classList.add('authenticated');
+    const email = user?.email || 'Dompic user';
+    document.getElementById('profile-email').textContent = email;
+    document.getElementById('profile-description').textContent = 'Signed in to Dompic STUDIO.';
+    const initials = email.slice(0,2).toUpperCase();
+    document.getElementById('profile-avatar').textContent = initials;
+    const topAvatar = document.querySelector('.topbar .avatar');
+    if (topAvatar) topAvatar.textContent = initials;
+  }
+  async function signOutUser() {
+    const client = window.dompicSupabase;
+    if (!client) return;
+    const { error } = await client.auth.signOut();
+    if (error) return showToast(error.message);
+    currentAuthUser = null;
+    document.body.classList.remove('authenticated');
+    document.body.classList.add('auth-required');
+    document.getElementById('auth-password').value = '';
+    setAuthMode('login');
+    setAuthMessage('You have been signed out.');
+  }
+  async function initializeAuthentication() {
+    const client = window.dompicSupabase;
+    if (!client) return setAuthMessage('Supabase client did not load. Check your connection.', true);
+    // Register the listener before reading the session so recovery redirects are not missed.
+    client.auth.onAuthStateChange((event, sessionNow) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        document.body.classList.remove('authenticated');
+        document.body.classList.add('auth-required');
+        setAuthMode('recovery');
+        setAuthMessage('Enter a new password below.');
+      } else if (sessionNow?.user) {
+        showAuthenticatedApp(sessionNow.user);
+      } else if (event === 'SIGNED_OUT') {
+        currentAuthUser = null;
+        document.body.classList.remove('authenticated');
+        document.body.classList.add('auth-required');
+      }
+    });
+    const { data: { session }, error } = await client.auth.getSession();
+    if (error) setAuthMessage(error.message, true);
+    if (session?.user) await showAuthenticatedApp(session.user);
+  }
+
+  function renderSongs() {
+    const empty = '<div class="empty"><div style="font-size:25px;margin-bottom:8px;color:var(--yellow)">♫</div><strong style="display:block;color:var(--text);margin-bottom:5px">No songs yet</strong>There are no real tracks to show here yet.</div>';
+    document.getElementById('latest-personal').innerHTML = empty;
+    document.getElementById('latest-public').innerHTML = empty;
+    document.getElementById('discover-grid').innerHTML = empty;
+    document.getElementById('music-grid').innerHTML = empty;
+  }
+  function navigate(page) {
+    if (!document.body.classList.contains('authenticated')) return;
+    document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(el => el.classList.toggle('active', el.dataset.page === page));
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  function selectGenre(button) {
+    document.querySelectorAll('.genre-card').forEach(el => el.classList.remove('selected'));
+    button.classList.add('selected');
+    document.getElementById('selected-genre-name').textContent = button.dataset.genre;
+  }
+  function setInstrumental(button) {
+    const enabled = button.classList.toggle('on');
+    button.setAttribute('aria-pressed', String(enabled));
+    const lyrics = document.getElementById('lyrics-input');
+    lyrics.disabled = enabled;
+    if (enabled) showToast('Instrumental only enabled. Lyrics are paused.');
+  }
+  function chooseModel(button, model) {
+    document.querySelectorAll('.model-option').forEach(el => el.classList.remove('active'));
+    button.classList.add('active');
+    showToast('Dompic ' + model + ' selected.');
+  }
+  const DOMPIC_ACE_BRIDGE = 'http://127.0.0.1:8765';
+
+  function setGenerationStatus(message, isError=false) {
+    const status = document.getElementById('generation-status');
+    if (!status) return;
+    status.textContent = message;
+    status.style.color = isError ? '#ff9baf' : 'var(--muted)';
+  }
+
+  async function generateMusic() {
+    if (!document.body.classList.contains('authenticated')) {
+      return showToast('Sign in before generating music.');
+    }
+
+    const button = document.getElementById('generate-button');
+    const lyricsInput = document.getElementById('lyrics-input');
+    const instrumental = document.getElementById('instrumental-toggle')?.classList.contains('on') || false;
+    const lyrics = instrumental ? '' : (lyricsInput?.value || '').trim();
+    const genre = document.getElementById('selected-genre-name')?.textContent || 'Electronic';
+    const audioWrap = document.getElementById('generated-audio-wrap');
+    const audio = document.getElementById('generated-audio');
+    const download = document.getElementById('generated-download');
+
+    button.disabled = true;
+    button.textContent = 'Connecting…';
+    audioWrap.style.display = 'none';
+    audio.removeAttribute('src');
+    try {
+      setGenerationStatus('Checking your local ACE-Step server…');
+      const health = await fetch(DOMPIC_ACE_BRIDGE + '/bridge-health', {cache:'no-store'});
+      if (!health.ok) throw new Error('The local bridge is not responding. Start ace-step/start_bridge.bat.');
+      const requestBody = {
+        caption: genre + (instrumental ? ' instrumental music' : ' music'),
+        lyrics,
+        thinking: false,
+        vocal_language: 'auto',
+        audio_format: 'wav',
+        audio_duration: 120
+      };
+
+      setGenerationStatus('Submitting your song to ACE-Step. CPU generation can take a while…');
+      button.textContent = 'Starting…';
+      const response = await fetch(DOMPIC_ACE_BRIDGE + '/v1/music/generate', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(requestBody)
+      });
+      const submitted = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(submitted.detail || submitted.message || 'ACE-Step rejected the generation request.');
+      const jobId = submitted.job_id || submitted.data?.job_id || submitted.id;
+      if (!jobId) throw new Error('ACE-Step did not return a job ID. Check the ACE-Step server window.');
+
+      button.textContent = 'Generating…';
+      const startedAt = Date.now();
+      let audioPath = null;
+      while (Date.now() - startedAt < 15 * 60 * 1000) {
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        const pollResponse = await fetch(DOMPIC_ACE_BRIDGE + '/v1/jobs/' + encodeURIComponent(jobId), {cache:'no-store'});
+        const job = await pollResponse.json().catch(() => ({}));
+        if (!pollResponse.ok) throw new Error(job.detail || 'Could not check the generation job.');
+        const state = String(job.status || job.data?.status || '').toLowerCase();
+        const result = job.result || job.data?.result || {};
+        audioPath = result.first_audio_path || result.audio_paths?.[0] || job.first_audio_path || job.audio_paths?.[0] || null;
+        if (audioPath) break;
+        if (['failed','error','cancelled','canceled'].includes(state)) {
+          throw new Error(job.error || job.message || result.error || 'ACE-Step could not generate this song.');
+        }
+        setGenerationStatus('Generating your song on the CPU… Please keep both local server windows open.');
+      }
+      if (!audioPath) throw new Error('Generation timed out after 15 minutes. CPU generation may need more time; check the ACE-Step window.');
+
+      const audioUrl = DOMPIC_ACE_BRIDGE + '/v1/audio?path=' + encodeURIComponent(audioPath);
+      audio.src = audioUrl;
+      download.href = audioUrl;
+      const extension = String(audioPath).split('.').pop().split('?')[0] || 'wav';
+      download.download = 'dompic-generated-song.' + extension;
+      audioWrap.style.display = 'block';
+      audio.load();
+      setGenerationStatus('Your song is ready! Press play to listen or download it.');
+      button.textContent = 'Generate another song →';
+      showToast('Song generated successfully.');
+    } catch (error) {
+      setGenerationStatus(error.message || 'Could not generate the song.', true);
+      button.textContent = 'Try again →';
+      showToast('Music generation failed. Check the status message.');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function filterDiscover() {
+    // Search will become active when real public tracks are connected.
+  }
+  let toastTimer;
+  function showToast(message) {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+  }
+  renderSongs();
+  initializeAuthentication();
+</script>
+</body>
+</html>
