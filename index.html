@@ -320,8 +320,13 @@ Your main hook goes here!
           </div>
           <div class="panel generation-panel">
             <h3>Ready when you are</h3>
-            <p class="panel-note">Music generation will be connected after the website foundation is complete.</p>
-            <div class="generate-wrap"><button class="primary" onclick="showToast('Music generation is not connected yet.')">Generate music&nbsp; →</button></div>
+            <p class="panel-note">Generate with ACE-Step running locally on your PC. CPU-only mode is used for this prototype.</p>
+            <div class="generate-wrap"><button class="primary" id="generate-button" onclick="generateMusic()">Generate music&nbsp; →</button></div>
+            <div id="generation-status" class="panel-note" role="status" aria-live="polite" style="margin-top:13px">Start ACE-Step and the local bridge on your PC before generating.</div>
+            <div id="generated-audio-wrap" style="display:none;margin-top:14px">
+              <audio id="generated-audio" controls style="width:100%"></audio>
+              <a id="generated-download" class="text-btn" style="display:inline-block;margin-top:8px" download="dompic-generated-song.wav">Download generated song</a>
+            </div>
           </div>
         </div>
         <div class="footer"><span>© 2026 Dompic STUDIO</span><span>Studio preview</span></div>
@@ -556,6 +561,96 @@ Your main hook goes here!
     button.classList.add('active');
     showToast('Dompic ' + model + ' selected.');
   }
+  const DOMPIC_ACE_BRIDGE = 'http://127.0.0.1:8765';
+
+  function setGenerationStatus(message, isError=false) {
+    const status = document.getElementById('generation-status');
+    if (!status) return;
+    status.textContent = message;
+    status.style.color = isError ? '#ff9baf' : 'var(--muted)';
+  }
+
+  async function generateMusic() {
+    if (!document.body.classList.contains('authenticated')) {
+      return showToast('Sign in before generating music.');
+    }
+
+    const button = document.getElementById('generate-button');
+    const lyricsInput = document.getElementById('lyrics-input');
+    const instrumental = document.getElementById('instrumental-toggle')?.classList.contains('on') || false;
+    const lyrics = instrumental ? '' : (lyricsInput?.value || '').trim();
+    const genre = document.getElementById('selected-genre-name')?.textContent || 'Electronic';
+    const audioWrap = document.getElementById('generated-audio-wrap');
+    const audio = document.getElementById('generated-audio');
+    const download = document.getElementById('generated-download');
+
+    button.disabled = true;
+    button.textContent = 'Connecting…';
+    audioWrap.style.display = 'none';
+    audio.removeAttribute('src');
+    try {
+      setGenerationStatus('Checking your local ACE-Step server…');
+      const health = await fetch(DOMPIC_ACE_BRIDGE + '/bridge-health', {cache:'no-store'});
+      if (!health.ok) throw new Error('The local bridge is not responding. Start ace-step/start_bridge.bat.');
+      const requestBody = {
+        caption: genre + (instrumental ? ' instrumental music' : ' music'),
+        lyrics,
+        thinking: false,
+        vocal_language: 'auto',
+        audio_format: 'wav',
+        audio_duration: 120
+      };
+
+      setGenerationStatus('Submitting your song to ACE-Step. CPU generation can take a while…');
+      button.textContent = 'Starting…';
+      const response = await fetch(DOMPIC_ACE_BRIDGE + '/v1/music/generate', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(requestBody)
+      });
+      const submitted = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(submitted.detail || submitted.message || 'ACE-Step rejected the generation request.');
+      const jobId = submitted.job_id || submitted.data?.job_id || submitted.id;
+      if (!jobId) throw new Error('ACE-Step did not return a job ID. Check the ACE-Step server window.');
+
+      button.textContent = 'Generating…';
+      const startedAt = Date.now();
+      let audioPath = null;
+      while (Date.now() - startedAt < 15 * 60 * 1000) {
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        const pollResponse = await fetch(DOMPIC_ACE_BRIDGE + '/v1/jobs/' + encodeURIComponent(jobId), {cache:'no-store'});
+        const job = await pollResponse.json().catch(() => ({}));
+        if (!pollResponse.ok) throw new Error(job.detail || 'Could not check the generation job.');
+        const state = String(job.status || job.data?.status || '').toLowerCase();
+        const result = job.result || job.data?.result || {};
+        audioPath = result.first_audio_path || result.audio_paths?.[0] || job.first_audio_path || job.audio_paths?.[0] || null;
+        if (audioPath) break;
+        if (['failed','error','cancelled','canceled'].includes(state)) {
+          throw new Error(job.error || job.message || result.error || 'ACE-Step could not generate this song.');
+        }
+        setGenerationStatus('Generating your song on the CPU… Please keep both local server windows open.');
+      }
+      if (!audioPath) throw new Error('Generation timed out after 15 minutes. CPU generation may need more time; check the ACE-Step window.');
+
+      const audioUrl = DOMPIC_ACE_BRIDGE + '/v1/audio?path=' + encodeURIComponent(audioPath);
+      audio.src = audioUrl;
+      download.href = audioUrl;
+      const extension = String(audioPath).split('.').pop().split('?')[0] || 'wav';
+      download.download = 'dompic-generated-song.' + extension;
+      audioWrap.style.display = 'block';
+      audio.load();
+      setGenerationStatus('Your song is ready! Press play to listen or download it.');
+      button.textContent = 'Generate another song →';
+      showToast('Song generated successfully.');
+    } catch (error) {
+      setGenerationStatus(error.message || 'Could not generate the song.', true);
+      button.textContent = 'Try again →';
+      showToast('Music generation failed. Check the status message.');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   function filterDiscover() {
     // Search will become active when real public tracks are connected.
   }
